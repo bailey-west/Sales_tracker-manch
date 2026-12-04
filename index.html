@@ -1,1 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retail Sales & Credit Tracker</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #181b23;
+      --surface-2: #222633;
+      --border: #2e3445;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --m1: #3b82f6;
+      --m2: #10b981;
+      --m3: #f59e0b;
+      --danger: #ef4444;
+      --radius: 10px;
+    }
 
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f4f6fa;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --muted: #64748b;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.45; min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* Auth Gate */
+    #auth-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .auth-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 28px; width: 100%; max-width: 380px; box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+    .auth-card h1 { font-size: 1.35rem; margin-bottom: 6px; }
+    .auth-card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
+    .role-toggle {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface-2);
+      padding: 4px; border-radius: 8px; margin-bottom: 16px; border: 1px solid var(--border);
+    }
+    .role-toggle button {
+      background: transparent; border: none; color: var(--muted); padding: 8px;
+      border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem;
+    }
+    .role-toggle button.active { background: var(--accent); color: #fff; }
+
+    /* Layout */
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; }
+    .badge {
+      font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .badge-rep { background: rgba(59,130,246,0.18); color: #60a5fa; }
+    .badge-admin { background: rgba(124,58,237,0.22); color: #a78bfa; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    main { max-width: 1320px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 14px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; }
+
+    /* Inputs & Buttons */
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 11px; font-size: 0.9rem; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    button.btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 9px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer;
+      transition: background 0.15s;
+    }
+    button.btn:hover { background: var(--accent-hover); }
+    button.btn-secondary {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    button.btn-secondary:hover { border-color: var(--muted); background: var(--surface-2); }
+    button.btn-danger { background: rgba(239,68,68,0.15); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+    button.btn-danger:hover { background: var(--danger); color: #fff; }
+    button.btn-sm { padding: 5px 9px; font-size: 0.76rem; }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; border-top: 3px solid var(--accent);
+    }
+    .kpi.m1 { border-top-color: var(--m1); }
+    .kpi.m2 { border-top-color: var(--m2); }
+    .kpi.m3 { border-top-color: var(--m3); }
+    .kpi.fu { border-top-color: var(--danger); cursor: pointer; }
+    .kpi-label { font-size: 0.76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .kpi-val { font-size: 1.65rem; font-weight: 800; margin: 4px 0; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+    .progress-bar {
+      height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill { height: 100%; background: var(--accent); transition: width 0.25s; }
+    .kpi.m1 .progress-fill { background: var(--m1); }
+    .kpi.m2 .progress-fill { background: var(--m2); }
+    .kpi.m3 .progress-fill { background: var(--m3); }
+
+    /* Form Grid */
+    .form-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .buckets { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .bucket {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px;
+    }
+    .bucket h3 {
+      font-size: 0.88rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .bucket.m1 h3 { color: var(--m1); }
+    .bucket.m2 h3 { color: var(--m2); }
+    .bucket.m3 h3 { color: var(--m3); }
+    .unit-row {
+      display: grid; grid-template-columns: 1fr 72px; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .unit-row:last-child { margin-bottom: 0; }
+    .unit-row span { font-size: 0.83rem; }
+    .unit-row small { color: var(--muted); font-size: 0.74rem; display: block; }
+    .unit-row input { text-align: center; padding: 6px; }
+
+    .live-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 16px; margin-top: 12px;
+    }
+    .live-metrics { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.88rem; }
+    .live-metrics strong { font-size: 1.05rem; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr:hover td { background: rgba(124,58,237,0.05); }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+    }
+    .pill-yes { background: rgba(239,68,68,0.16); color: #f87171; }
+    .pill-done { background: rgba(16,185,129,0.16); color: #34d399; }
+    .pill-no { background: var(--surface-2); color: var(--muted); }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .filters select, .filters input { width: auto; min-width: 150px; padding: 7px 10px; font-size: 0.83rem; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: flex;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 22px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    }
+    .roster-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .roster-chip {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px 10px; font-size: 0.8rem; display: flex; align-items: center; gap: 6px;
+    }
+    .roster-chip button {
+      background: none; border: none; color: var(--danger); cursor: pointer; font-weight: 700;
+    }
+    .error-msg { color: var(--danger); font-size: 0.82rem; margin-top: 8px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--accent); color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-size: 0.86rem; font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3); z-index: 100;
+    }
+  </style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<section id="auth-screen">
+  <div class="auth-card">
+    <h1>Sales & Credit Tracker</h1>
+    <p>CPNI-protected portal. Select access level and enter your PIN/passcode.</p>
+    <div class="role-toggle">
+      <button type="button" id="role-rep" class="active">Rep Access</button>
+      <button type="button" id="role-admin">Admin Access</button>
+    </div>
+    <form id="login-form">
+      <label for="pin-input">Passcode / PIN</label>
+      <input type="password" id="pin-input" autocomplete="current-password" placeholder="••••••••" required />
+      <div id="auth-error" class="error-msg hidden"></div>
+      <button type="submit" class="btn" style="width:100%; margin-top:14px;">Unlock Portal</button>
+    </form>
+  </div>
+</section>
+
+<!-- MAIN APP -->
+<div id="app-screen" class="hidden">
+  <header>
+    <div class="brand">
+      <span>Retail Sales Tracker</span>
+      <span id="role-badge" class="badge badge-rep">Rep</span>
+    </div>
+    <div class="header-actions">
+      <select id="fiscal-month-select" title="Fiscal Month (22nd - 21st)"></select>
+      <select id="filter-rsc-select"><option value="ALL">All RSCs</option></select>
+      <button id="btn-admin-panel" class="btn btn-secondary hidden">Admin Settings</button>
+      <button id="btn-export-csv" class="btn btn-secondary hidden">Export CSV</button>
+      <button id="btn-logout" class="btn btn-secondary">Lock</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- KPI DASHBOARD -->
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Total Credits</div>
+        <div class="kpi-val" id="kpi-total">0.00</div>
+        <div class="kpi-sub" id="kpi-total-sub">0 sales logged</div>
+        <div class="progress-bar"><div class="progress-fill" id="bar-total" style="width:0%"></div></div>
+      </div>
+      <div class="kpi m1">
+        <div class="kpi-label">M1 Mobile</div>
+        <div class="kpi-val" id="kpi-m1">0.00</div>
+        <div class="kpi-sub" id="kpi-m1-sub">0% of goal • 0% XM+ attach</div>
+        <div class="progress-bar"><div class="progress-fill" id="bar-m1" style="width:0%"></div></div>
+      </div>
+      <div class="kpi m2">
+        <div class="kpi-label">M2 Internet</div>
+        <div class="kpi-val" id="kpi-m2">0.00</div>
+        <div class="kpi-sub" id="kpi-m2-sub">0% of goal • 0% Gig attach</div>
+        <div class="progress-bar"><div class="progress-fill" id="bar-m2" style="width:0%"></div></div>
+      </div>
+      <div class="kpi m3">
+        <div class="kpi-label">M3 All Other</div>
+        <div class="kpi-val" id="kpi-m3">0.00</div>
+        <div class="kpi-sub" id="kpi-m3-sub">0% of goal</div>
+        <div class="progress-bar"><div class="progress-fill" id="bar-m3" style="width:0%"></div></div>
+      </div>
+      <div class="kpi fu" id="kpi-fu-card" title="Click to filter open follow-ups">
+        <div class="kpi-label">Open Follow-Ups</div>
+        <div class="kpi-val" id="kpi-fu">0</div>
+        <div class="kpi-sub">Click to filter open items</div>
+      </div>
+    </section>
+
+    <!-- NEW SALE FORM -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Log New Sale & Credit Calculator</div>
+        <span style="font-size:0.78rem; color:var(--muted);">Date & time auto-logged on submit</span>
+      </div>
+
+      <form id="sale-form">
+        <div class="form-top">
+          <div>
+            <label for="rsc-select">RSC Name *</label>
+            <select id="rsc-select" required>
+              <option value="">Select RSC...</option>
+            </select>
+          </div>
+          <div>
+            <label for="account-input">Account Number (CPNI) *</label>
+            <input type="text" id="account-input" placeholder="e.g. 8773100012345678" autocomplete="off" required />
+          </div>
+          <div>
+            <label for="followup-select">Follow Up Required?</label>
+            <select id="followup-select">
+              <option value="N">No</option>
+              <option value="Y">Yes</option>
+            </select>
+          </div>
+          <div id="followup-date-wrap" class="hidden">
+            <label for="followup-date">Follow-Up Target Date</label>
+            <input type="date" id="followup-date" />
+          </div>
+        </div>
+
+        <div id="followup-notes-wrap" class="hidden" style="margin-bottom:16px;">
+          <label for="followup-notes">Follow-Up Notes (Avoid CPNI/PII here)</label>
+          <input type="text" id="followup-notes" placeholder="e.g. Check port-in status or trade-in label" />
+        </div>
+
+        <div class="buckets">
+          <!-- M1 -->
+          <div class="bucket m1">
+            <h3><span>M1 — Mobile</span><span id="calc-m1">0.00 cr</span></h3>
+            <div class="unit-row">
+              <span>Mobile Plus <small>1.25 credits</small></span>
+              <input type="number" min="0" value="0" data-weight="1.25" data-bucket="m1" id="u-m1-plus" />
+            </div>
+            <div class="unit-row">
+              <span>All Other XM <small>1.00 credit</small></span>
+              <input type="number" min="0" value="0" data-weight="1.0" data-bucket="m1" id="u-m1-other" />
+            </div>
+            <div class="unit-row">
+              <span>Device Upgrades <small>0.50 credits</small></span>
+              <input type="number" min="0" value="0" data-weight="0.5" data-bucket="m1" id="u-m1-upg" />
+            </div>
+            <div class="unit-row">
+              <span>Tier Upgrade / XM Care <small>0.25 credits</small></span>
+              <input type="number" min="0" value="0" data-weight="0.25" data-bucket="m1" id="u-m1-tier" />
+            </div>
+          </div>
+
+          <!-- M2 -->
+          <div class="bucket m2">
+            <h3><span>M2 — Internet</span><span id="calc-m2">0.00 cr</span></h3>
+            <div class="unit-row">
+              <span>Gig Internet <small>1.25 credits</small></span>
+              <input type="number" min="0" value="0" data-weight="1.25" data-bucket="m2" id="u-m2-gig" />
+            </div>
+            <div class="unit-row">
+              <span>All Other Internet <small>1.00 credit</small></span>
+              <input type="number" min="0" value="0" data-weight="1.0" data-bucket="m2" id="u-m2-other" />
+            </div>
+            <div class="unit-row">
+              <span>Tier Upgrades / Next-Gen <small>0.25 credits</small></span>
+              <input type="number" min="0" value="0" data-weight="0.25" data-bucket="m2" id="u-m2-tier" />
+            </div>
+          </div>
+
+          <!-- M3 -->
+          <div class="bucket m3">
+            <h3><span>M3 — All Other</span><span id="calc-m3">0.00 cr</span></h3>
+            <div class="unit-row">
+              <span>Entertainment / Home / Voice <small>1.00 credit</small></span>
+              <input type="number" min="0" value="0" data-weight="1.0" data-bucket="m3" id="u-m3-ehv" />
+            </div>
+            <div class="unit-row">
+              <span>StreamSaver / Accessories <small>0.25 credits</small></span>
+              <input type="number" min="0" value="0" data-weight="0.25" data-bucket="m3" id="u-m3-acc" />
+            </div>
+          </div>
+        </div>
+
+        <div class="live-bar">
+          <div class="live-metrics">
+            <span>Sale Total: <strong id="calc-total">0.00</strong> credits</span>
+            <span style="color:var(--m1)">M1: <strong id="calc-m1-inline">0.00</strong></span>
+            <span style="color:var(--m2)">M2: <strong id="calc-m2-inline">0.00</strong></span>
+            <span style="color:var(--m3)">M3: <strong id="calc-m3-inline">0.00</strong></span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-reset-form" class="btn btn-secondary">Clear</button>
+            <button type="submit" class="btn">Submit Sale</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- RSC LEADERBOARD -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">RSC Performance Breakdown (Selected Fiscal Month)</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>RSC</th>
+              <th>Sales</th>
+              <th>M1 Credits</th>
+              <th>M2 Credits</th>
+              <th>M3 Credits</th>
+              <th>Total Credits</th>
+              <th>Goal %</th>
+              <th>Open Follow-Ups</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SALES LOG -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Sales Log</div>
+        <div class="filters">
+          <select id="filter-followup">
+            <option value="ALL">All Follow-Ups</option>
+            <option value="OPEN">Open Follow-Ups Only</option>
+            <option value="DONE">Completed Follow-Ups</option>
+          </select>
+          <button id="btn-toggle-cpni" class="btn btn-secondary btn-sm hidden">Reveal CPNI Account #s</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date / Time</th>
+              <th>RSC</th>
+              <th>Account #</th>
+              <th>M1</th>
+              <th>M2</th>
+              <th>M3</th>
+              <th>Total</th>
+              <th>Follow-Up</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="sales-log-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ADMIN MODAL -->
+<div id="admin-modal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="card-header">
+      <div class="card-title">Admin Settings</div>
+      <button type="button" id="close-admin-modal" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+
+    <div style="margin-bottom:20px;">
+      <h4 style="font-size:0.9rem; margin-bottom:8px;">Manage RSC Roster (Dropdown)</h4>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="new-rsc-input" placeholder="Enter RSC full name..." />
+        <button type="button" id="btn-add-rsc" class="btn">Add</button>
+      </div>
+      <div id="roster-list" class="roster-list"></div>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+
+    <div>
+      <h4 style="font-size:0.9rem; margin-bottom:8px;">Monthly Credit Goals (Per Rep)</h4>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+        <div>
+          <label for="goal-m1">M1 Goal</label>
+          <input type="number" step="0.25" id="goal-m1" value="56.75" />
+        </div>
+        <div>
+          <label for="goal-m2">M2 Goal</label>
+          <input type="number" step="0.25" id="goal-m2" value="16.50" />
+        </div>
+        <div>
+          <label for="goal-m3">M3 Goal</label>
+          <input type="number" step="0.25" id="goal-m3" value="17.75" />
+        </div>
+      </div>
+      <button type="button" id="btn-save-goals" class="btn" style="margin-top:12px; width:100%;">Save Goals</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+  import {
+    getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc,
+    onSnapshot, query, orderBy, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+  // =========================================================================
+  // 1. REPLACE WITH YOUR NEW FIREBASE PROJECT CONFIG
+  // =========================================================================
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  // Match these two emails to the accounts you create in Firebase Auth
+  const AUTH_EMAILS = {
+    rep: "rep@store.local",
+    admin: "admin@store.local"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // State
+  let selectedRole = "rep";
+  let isAdmin = false;
+  let allSales = [];
+  let cpniMap = {};
+  let showCpni = false;
+  let roster = [];
+  let goals = { m1: 56.75, m2: 16.50, m3: 17.75 };
+  let unsubSales = null;
+  let unsubRoster = null;
+  let unsubGoals = null;
+
+  // DOM Shortcuts
+  const $ = (id) => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    setTimeout(() => t.classList.add("hidden"), 2600);
+  }
+
+  // =========================================================================
+  // FISCAL MONTH HELPERS (22nd of prior month to 21st of current month)
+  // =========================================================================
+  function getFiscalPeriod(dateObj) {
+    const d = new Date(dateObj);
+    let year = d.getFullYear();
+    let month = d.getMonth(); // 0-11
+    if (d.getDate() >= 22) {
+      month += 1;
+      if (month > 11) { month = 0; year += 1; }
+    }
+    const start = new Date(year, month - 1, 22, 0, 0, 0, 0);
+    const end = new Date(year, month, 21, 23, 59, 59, 999);
+    const key = `${year}-${String(month + 1).padStart(2, "0")}`;
+    const label = `${end.toLocaleString("default", { month: "short" })} ${year} (22nd–21st)`;
+    return { key, label, start, end };
+  }
+
+  function populateFiscalMonths() {
+    const sel = $("fiscal-month-select");
+    sel.innerHTML = "";
+    const now = new Date();
+    const seen = new Set();
+    for (let i = 0; i < 6; i++) {
+      const ref = new Date(now.getFullYear(), now.getMonth() - i, now.getDate());
+      const fp = getFiscalPeriod(ref);
+      if (!seen.has(fp.key)) {
+        seen.add(fp.key);
+        const opt = document.createElement("option");
+        opt.value = fp.key;
+        opt.textContent = fp.label;
+        sel.appendChild(opt);
+      }
+    }
+    const allOpt = document.createElement("option");
+    allOpt.value = "ALL";
+    allOpt.textContent = "All Time";
+    sel.appendChild(allOpt);
+  }
+
+  // =========================================================================
+  // AUTHENTICATION
+  // =========================================================================
+  $("role-rep").addEventListener("click", () => {
+    selectedRole = "rep";
+    $("role-rep").classList.add("active");
+    $("role-admin").classList.remove("active");
+  });
+
+  $("role-admin").addEventListener("click", () => {
+    selectedRole = "admin";
+    $("role-admin").classList.add("active");
+    $("role-rep").classList.remove("active");
+  });
+
+  $("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pin = $("pin-input").value.trim();
+    const errEl = $("auth-error");
+    errEl.classList.add("hidden");
+    try {
+      await signInWithEmailAndPassword(auth, AUTH_EMAILS[selectedRole], pin);
+      $("pin-input").value = "";
+    } catch (err) {
+      errEl.textContent = "Invalid passcode/PIN. Please try again.";
+      errEl.classList.remove("hidden");
+    }
+  });
+
+  $("btn-logout").addEventListener("click", async () => {
+    showCpni = false;
+    cpniMap = {};
+    await signOut(auth);
+  });
+
+  onAuthStateChanged(auth, (user) => {
+    if (!user) {
+      if (unsubSales) unsubSales();
+      if (unsubRoster) unsubRoster();
+      if (unsubGoals) unsubGoals();
+      $("app-screen").classList.add("hidden");
+      $("auth-screen").classList.remove("hidden");
+      return;
+    }
+
+    isAdmin = user.email.toLowerCase() === AUTH_EMAILS.admin.toLowerCase();
+    $("auth-screen").classList.add("hidden");
+    $("app-screen").classList.remove("hidden");
+
+    const badge = $("role-badge");
+    badge.textContent = isAdmin ? "Admin" : "Rep";
+    badge.className = `badge ${isAdmin ? "badge-admin" : "badge-rep"}`;
+
+    $("btn-admin-panel").classList.toggle("hidden", !isAdmin);
+    $("btn-export-csv").classList.toggle("hidden", !isAdmin);
+    $("btn-toggle-cpni").classList.toggle("hidden", !isAdmin);
+
+    populateFiscalMonths();
+    initListeners();
+  });
+
+  // =========================================================================
+  // FIRESTORE REALTIME LISTENERS
+  // =========================================================================
+  function initListeners() {
+    // Roster
+    unsubRoster = onSnapshot(doc(db, "config", "roster"), (snap) => {
+      roster = snap.exists() && Array.isArray(snap.data().names) ? snap.data().names.sort() : [];
+      renderRosterUI();
+    });
+
+    // Goals
+    unsubGoals = onSnapshot(doc(db, "config", "goals"), (snap) => {
+      if (snap.exists()) {
+        const d = snap.data();
+        goals = { m1: Number(d.m1) || 56.75, m2: Number(d.m2) || 16.50, m3: Number(d.m3) || 17.75 };
+      }
+      $("goal-m1").value = goals.m1;
+      $("goal-m2").value = goals.m2;
+      $("goal-m3").value = goals.m3;
+      renderDashboard();
+    });
+
+    // Sales
+    const q = query(collection(db, "sales"), orderBy("createdAt", "desc"));
+    unsubSales = onSnapshot(q, (snap) => {
+      allSales = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderDashboard();
+    });
+  }
+
+  function renderRosterUI() {
+    const formSel = $("rsc-select");
+    const filterSel = $("filter-rsc-select");
+    const prevForm = formSel.value;
+    const prevFilter = filterSel.value;
+
+    formSel.innerHTML = `<option value="">Select RSC...</option>`;
+    filterSel.innerHTML = `<option value="ALL">All RSCs</option>`;
+
+    roster.forEach((name) => {
+      const o1 = document.createElement("option");
+      o1.value = name; o1.textContent = name;
+      formSel.appendChild(o1);
+
+      const o2 = document.createElement("option");
+      o2.value = name; o2.textContent = name;
+      filterSel.appendChild(o2);
+    });
+
+    if (roster.includes(prevForm)) formSel.value = prevForm;
+    if (roster.includes(prevFilter)) filterSel.value = prevFilter;
+
+    // Admin modal list
+    const list = $("roster-list");
+    list.innerHTML = "";
+    roster.forEach((name) => {
+      const chip = document.createElement("div");
+      chip.className = "roster-chip";
+      chip.innerHTML = `<span>${escapeHtml(name)}</span><button type="button" title="Remove">×</button>`;
+      chip.querySelector("button").addEventListener("click", () => removeRsc(name));
+      list.appendChild(chip);
+    });
+  }
+
+  // =========================================================================
+  // LIVE CREDIT CALCULATOR & SALE SUBMISSION
+  // =========================================================================
+  const unitInputs = document.querySelectorAll(".unit-row input");
+
+  function computeFormCredits() {
+    let m1 = 0, m2 = 0, m3 = 0;
+    unitInputs.forEach((inp) => {
+      const qty = Math.max(0, parseInt(inp.value, 10) || 0);
+      const w = parseFloat(inp.dataset.weight);
+      const b = inp.dataset.bucket;
+      if (b === "m1") m1 += qty * w;
+      if (b === "m2") m2 += qty * w;
+      if (b === "m3") m3 += qty * w;
+    });
+    const total = m1 + m2 + m3;
+    $("calc-m1").textContent = `${m1.toFixed(2)} cr`;
+    $("calc-m2").textContent = `${m2.toFixed(2)} cr`;
+    $("calc-m3").textContent = `${m3.toFixed(2)} cr`;
+    $("calc-m1-inline").textContent = m1.toFixed(2);
+    $("calc-m2-inline").textContent = m2.toFixed(2);
+    $("calc-m3-inline").textContent = m3.toFixed(2);
+    $("calc-total").textContent = total.toFixed(2);
+    return { m1, m2, m3, total };
+  }
+
+  unitInputs.forEach((inp) => inp.addEventListener("input", computeFormCredits));
+
+  $("followup-select").addEventListener("change", (e) => {
+    const isYes = e.target.value === "Y";
+    $("followup-date-wrap").classList.toggle("hidden", !isYes);
+    $("followup-notes-wrap").classList.toggle("hidden", !isYes);
+  });
+
+  function resetSaleForm() {
+    $("sale-form").reset();
+    $("followup-date-wrap").classList.add("hidden");
+    $("followup-notes-wrap").classList.add("hidden");
+    computeFormCredits();
+  }
+
+  $("btn-reset-form").addEventListener("click", resetSaleForm);
+
+  $("sale-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const rscName = $("rsc-select").value;
+    const rawAcct = $("account-input").value.trim();
+    if (!rscName) return showToast("Please select an RSC.");
+    if (!rawAcct) return showToast("Account number is required.");
+
+    const credits = computeFormCredits();
+    if (credits.total <= 0) return showToast("Enter at least one unit.");
+
+    const maskedAcct = rawAcct.length > 4
+      ? "•".repeat(Math.min(rawAcct.length - 4, 8)) + rawAcct.slice(-4)
+      : "••••";
+
+    const units = {
+      m1_plus: parseInt($("u-m1-plus").value, 10) || 0,
+      m1_other: parseInt($("u-m1-other").value, 10) || 0,
+      m1_upg: parseInt($("u-m1-upg").value, 10) || 0,
+      m1_tier: parseInt($("u-m1-tier").value, 10) || 0,
+      m2_gig: parseInt($("u-m2-gig").value, 10) || 0,
+      m2_other: parseInt($("u-m2-other").value, 10) || 0,
+      m2_tier: parseInt($("u-m2-tier").value, 10) || 0,
+      m3_ehv: parseInt($("u-m3-ehv").value, 10) || 0,
+      m3_acc: parseInt($("u-m3-acc").value, 10) || 0
+    };
+
+    const followUp = $("followup-select").value;
+    const now = new Date();
+    const fp = getFiscalPeriod(now);
+
+    try {
+      const saleRef = doc(collection(db, "sales"));
+      await setDoc(saleRef, {
+        rscName,
+        accountMasked: maskedAcct,
+        units,
+        credits,
+        followUp,
+        followUpDone: false,
+        followUpDate: followUp === "Y" ? $("followup-date").value : "",
+        followUpNotes: followUp === "Y" ? $("followup-notes").value.trim() : "",
+        fiscalMonth: fp.key,
+        clientTimestamp: now.toISOString(),
+        createdAt: serverTimestamp()
+      });
+
+      // Isolated CPNI write (Admin-only read enforced in Firestore Rules)
+      await setDoc(doc(db, "sales_cpni", saleRef.id), {
+        accountNumber: rawAcct,
+        createdAt: serverTimestamp()
+      });
+
+      resetSaleForm();
+      showToast("Sale logged successfully.");
+    } catch (err) {
+      console.error(err);
+      showToast("Error saving sale. Check Firebase rules.");
+    }
+  });
+
+  // =========================================================================
+  // DASHBOARD, LEADERBOARD & SALES LOG RENDERING
+  // =========================================================================
+  function getFilteredSales() {
+    const fm = $("fiscal-month-select").value;
+    const rsc = $("filter-rsc-select").value;
+    const fu = $("filter-followup").value;
+
+    return allSales.filter((s) => {
+      if (fm !== "ALL" && s.fiscalMonth !== fm) return false;
+      if (rsc !== "ALL" && s.rscName !== rsc) return false;
+      if (fu === "OPEN" && !(s.followUp === "Y" && !s.followUpDone)) return false;
+      if (fu === "DONE" && !(s.followUp === "Y" && s.followUpDone)) return false;
+      return true;
+    });
+  }
+
+  function renderDashboard() {
+    const fm = $("fiscal-month-select").value;
+    const rscFilter = $("filter-rsc-select").value;
+
+    // Base dataset for KPIs (respects fiscal month + RSC filter, ignores follow-up table filter)
+    const kpiSales = allSales.filter((s) => {
+      if (fm !== "ALL" && s.fiscalMonth !== fm) return false;
+      if (rscFilter !== "ALL" && s.rscName !== rscFilter) return false;
+      return true;
+    });
+
+    let sumM1 = 0, sumM2 = 0, sumM3 = 0, openFu = 0;
+    let m1Plus = 0, m1NewTotal = 0, m2Gig = 0, m2NewTotal = 0;
+
+    kpiSales.forEach((s) => {
+      sumM1 += s.credits?.m1 || 0;
+      sumM2 += s.credits?.m2 || 0;
+      sumM3 += s.credits?.m3 || 0;
+      if (s.followUp === "Y" && !s.followUpDone) openFu++;
+      const u = s.units || {};
+      m1Plus += u.m1_plus || 0;
+      m1NewTotal += (u.m1_plus || 0) + (u.m1_other || 0);
+      m2Gig += u.m2_gig || 0;
+      m2NewTotal += (u.m2_gig || 0) + (u.m2_other || 0);
+    });
+
+    const sumTotal = sumM1 + sumM2 + sumM3;
+    const repCount = rscFilter === "ALL" ? Math.max(1, roster.length || new Set(kpiSales.map(s => s.rscName)).size) : 1;
+    const gM1 = goals.m1 * repCount;
+    const gM2 = goals.m2 * repCount;
+    const gM3 = goals.m3 * repCount;
+    const gTot = gM1 + gM2 + gM3;
+
+    const pct = (v, g) => (g > 0 ? Math.round((v / g) * 100) : 0);
+    const xmAttach = m1NewTotal > 0 ? Math.round((m1Plus / m1NewTotal) * 100) : 0;
+    const gigAttach = m2NewTotal > 0 ? Math.round((m2Gig / m2NewTotal) * 100) : 0;
+
+    $("kpi-total").textContent = sumTotal.toFixed(2);
+    $("kpi-total-sub").textContent = `${kpiSales.length} sales • ${pct(sumTotal, gTot)}% of goal (${gTot.toFixed(2)})`;
+    $("bar-total").style.width = `${Math.min(100, pct(sumTotal, gTot))}%`;
+
+    $("kpi-m1").textContent = sumM1.toFixed(2);
+    $("kpi-m1-sub").textContent = `${pct(sumM1, gM1)}% of ${gM1.toFixed(2)} • ${xmAttach}% XM+ attach`;
+    $("bar-m1").style.width = `${Math.min(100, pct(sumM1, gM1))}%`;
+
+    $("kpi-m2").textContent = sumM2.toFixed(2);
+    $("kpi-m2-sub").textContent = `${pct(sumM2, gM2)}% of ${gM2.toFixed(2)} • ${gigAttach}% Gig attach`;
+    $("bar-m2").style.width = `${Math.min(100, pct(sumM2, gM2))}%`;
+
+    $("kpi-m3").textContent = sumM3.toFixed(2);
+    $("kpi-m3-sub").textContent = `${pct(sumM3, gM3)}% of ${gM3.toFixed(2)}`;
+    $("bar-m3").style.width = `${Math.min(100, pct(sumM3, gM3))}%`;
+
+    $("kpi-fu").textContent = openFu;
+
+    renderLeaderboard(fm);
+    renderSalesLog(getFilteredSales());
+  }
+
+  function renderLeaderboard(fm) {
+    const tbody = $("leaderboard-body");
+    const byRsc = {};
+    const fmSales = allSales.filter((s) => fm === "ALL" || s.fiscalMonth === fm);
+
+    roster.forEach((name) => {
+      byRsc[name] = { sales: 0, m1: 0, m2: 0, m3: 0, total: 0, fu: 0 };
+    });
+
+    fmSales.forEach((s) => {
+      if (!byRsc[s.rscName]) byRsc[s.rscName] = { sales: 0, m1: 0, m2: 0, m3: 0, total: 0, fu: 0 };
+      const r = byRsc[s.rscName];
+      r.sales++;
+      r.m1 += s.credits?.m1 || 0;
+      r.m2 += s.credits?.m2 || 0;
+      r.m3 += s.credits?.m3 || 0;
+      r.total += s.credits?.total || 0;
+      if (s.followUp === "Y" && !s.followUpDone) r.fu++;
+    });
+
+    const singleGoal = goals.m1 + goals.m2 + goals.m3;
+    const rows = Object.entries(byRsc).sort((a, b) => b[1].total - a[1].total);
+
+    tbody.innerHTML = rows.length ? "" : `<tr><td colspan="8" style="color:var(--muted);">No data yet.</td></tr>`;
+    rows.forEach(([name, d]) => {
+      const gPct = singleGoal > 0 ? Math.round((d.total / singleGoal) * 100) : 0;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${escapeHtml(name)}</strong></td>
+        <td>${d.sales}</td>
+        <td>${d.m1.toFixed(2)}</td>
+        <td>${d.m2.toFixed(2)}</td>
+        <td>${d.m3.toFixed(2)}</td>
+        <td><strong>${d.total.toFixed(2)}</strong></td>
+        <td>${gPct}%</td>
+        <td>${d.fu > 0 ? `<span class="pill pill-yes">${d.fu} Open</span>` : `<span class="pill pill-no">0</span>`}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderSalesLog(sales) {
+    const tbody = $("sales-log-body");
+    tbody.innerHTML = sales.length ? "" : `<tr><td colspan="9" style="color:var(--muted);">No sales match the current filter.</td></tr>`;
+
+    sales.forEach((s) => {
+      const dt = s.createdAt?.toDate ? s.createdAt.toDate() : new Date(s.clientTimestamp);
+      const dtStr = dt.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      const acctDisplay = (isAdmin && showCpni && cpniMap[s.id]) ? cpniMap[s.id] : s.accountMasked;
+
+      let fuHtml = `<span class="pill pill-no">No</span>`;
+      if (s.followUp === "Y") {
+        if (s.followUpDone) {
+          fuHtml = `<span class="pill pill-done">Done</span>`;
+        } else {
+          const meta = [s.followUpDate, s.followUpNotes].filter(Boolean).join(" • ");
+          fuHtml = `<span class="pill pill-yes">Open</span> ${meta ? `<small style="color:var(--muted); margin-left:4px;">${escapeHtml(meta)}</small>` : ""}`;
+        }
+      }
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${dtStr}</td>
+        <td>${escapeHtml(s.rscName)}</td>
+        <td style="font-family:monospace;">${escapeHtml(acctDisplay)}</td>
+        <td>${(s.credits?.m1 || 0).toFixed(2)}</td>
+        <td>${(s.credits?.m2 || 0).toFixed(2)}</td>
+        <td>${(s.credits?.m3 || 0).toFixed(2)}</td>
+        <td><strong>${(s.credits?.total || 0).toFixed(2)}</strong></td>
+        <td>${fuHtml}</td>
+        <td style="display:flex; gap:6px;">
+          ${s.followUp === "Y" && !s.followUpDone ? `<button class="btn btn-secondary btn-sm btn-fu-done">Mark Done</button>` : ""}
+          ${isAdmin ? `<button class="btn btn-danger btn-sm btn-del">Delete</button>` : ""}
+        </td>
+      `;
+
+      const doneBtn = tr.querySelector(".btn-fu-done");
+      if (doneBtn) {
+        doneBtn.addEventListener("click", async () => {
+          await updateDoc(doc(db, "sales", s.id), { followUpDone: true });
+          showToast("Follow-up marked complete.");
+        });
+      }
+
+      const delBtn = tr.querySelector(".btn-del");
+      if (delBtn) {
+        delBtn.addEventListener("click", async () => {
+          if (!confirm("Delete this sale permanently?")) return;
+          await deleteDoc(doc(db, "sales", s.id));
+          await deleteDoc(doc(db, "sales_cpni", s.id)).catch(() => {});
+          showToast("Sale deleted.");
+        });
+      }
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Filter Events
+  $("fiscal-month-select").addEventListener("change", renderDashboard);
+  $("filter-rsc-select").addEventListener("change", renderDashboard);
+  $("filter-followup").addEventListener("change", renderDashboard);
+  $("kpi-fu-card").addEventListener("click", () => {
+    $("filter-followup").value = $("filter-followup").value === "OPEN" ? "ALL" : "OPEN";
+    renderDashboard();
+  });
+
+  // =========================================================================
+  // ADMIN CONTROLS (CPNI REVEAL, ROSTER, GOALS, CSV EXPORT)
+  // =========================================================================
+  $("btn-toggle-cpni").addEventListener("click", async () => {
+    if (!isAdmin) return;
+    if (!showCpni) {
+      const snap = await getDocs(collection(db, "sales_cpni"));
+      cpniMap = {};
+      snap.forEach((d) => { cpniMap[d.id] = d.data().accountNumber; });
+      showCpni = true;
+      $("btn-toggle-cpni").textContent = "Mask CPNI Account #s";
+    } else {
+      showCpni = false;
+      $("btn-toggle-cpni").textContent = "Reveal CPNI Account #s";
+    }
+    renderDashboard();
+  });
+
+  $("btn-admin-panel").addEventListener("click", () => $("admin-modal").classList.remove("hidden"));
+  $("close-admin-modal").addEventListener("click", () => $("admin-modal").classList.add("hidden"));
+
+  $("btn-add-rsc").addEventListener("click", async () => {
+    const name = $("new-rsc-input").value.trim();
+    if (!name || roster.includes(name)) return;
+    const updated = [...roster, name].sort();
+    await setDoc(doc(db, "config", "roster"), { names: updated });
+    $("new-rsc-input").value = "";
+    showToast(`Added ${name}`);
+  });
+
+  async function removeRsc(name) {
+    const updated = roster.filter((n) => n !== name);
+    await setDoc(doc(db, "config", "roster"), { names: updated });
+    showToast(`Removed ${name}`);
+  }
+
+  $("btn-save-goals").addEventListener("click", async () => {
+    await setDoc(doc(db, "config", "goals"), {
+      m1: parseFloat($("goal-m1").value) || 56.75,
+      m2: parseFloat($("goal-m2").value) || 16.50,
+      m3: parseFloat($("goal-m3").value) || 17.75
+    });
+    showToast("Monthly goals updated.");
+  });
+
+  $("btn-export-csv").addEventListener("click", async () => {
+    if (!isAdmin) return;
+    const includeCpni = confirm("Include full CPNI account numbers in CSV? Click Cancel for masked.");
+    if (includeCpni && Object.keys(cpniMap).length === 0) {
+      const snap = await getDocs(collection(db, "sales_cpni"));
+      snap.forEach((d) => { cpniMap[d.id] = d.data().accountNumber; });
+    }
+
+    const rows = getFilteredSales();
+    const header = ["Date", "FiscalMonth", "RSC", "Account", "M1", "M2", "M3", "Total", "FollowUp", "FollowUpDone", "FollowUpDate", "Notes"];
+    const csvLines = [header.join(",")];
+
+    rows.forEach((s) => {
+      const dt = s.createdAt?.toDate ? s.createdAt.toDate().toISOString() : s.clientTimestamp;
+      const acct = includeCpni && cpniMap[s.id] ? cpniMap[s.id] : s.accountMasked;
+      const vals = [
+        dt, s.fiscalMonth, s.rscName, `="${acct}"`,
+        s.credits?.m1 || 0, s.credits?.m2 || 0, s.credits?.m3 || 0, s.credits?.total || 0,
+        s.followUp, s.followUpDone, s.followUpDate || "", s.followUpNotes || ""
+      ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
+      csvLines.push(vals.join(","));
+    });
+
+    const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sales-tracker-${$("fiscal-month-select").value}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+</script>
+</body>
+</html>
