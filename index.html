@@ -474,23 +474,21 @@
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
   import {
-    getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc,
+    getFirestore, collection, doc, setDoc, getDocs, updateDoc, deleteDoc,
     onSnapshot, query, orderBy, serverTimestamp
   } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-  // =========================================================================
-  // 1. REPLACE WITH YOUR NEW FIREBASE PROJECT CONFIG
-  // =========================================================================
   const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyBWNumE3LXa_gKv3VtnUOlcE4ekrl-xApU",
+    authDomain: "salestracker-3f3fe.firebaseapp.com",
+    projectId: "salestracker-3f3fe",
+    storageBucket: "salestracker-3f3fe.firebasestorage.app",
+    messagingSenderId: "320375109799",
+    appId: "1:320375109799:web:77f2a48d181b5885ea4382",
+    measurementId: "G-C2HC7M4RDR"
   };
 
-  // Match these two emails to the accounts you create in Firebase Auth
+  // Match these two emails to the accounts in Firebase Authentication -> Users
   const AUTH_EMAILS = {
     rep: "rep@store.local",
     admin: "admin@store.local"
@@ -512,7 +510,6 @@
   let unsubRoster = null;
   let unsubGoals = null;
 
-  // DOM Shortcuts
   const $ = (id) => document.getElementById(id);
 
   function showToast(msg) {
@@ -528,7 +525,7 @@
   function getFiscalPeriod(dateObj) {
     const d = new Date(dateObj);
     let year = d.getFullYear();
-    let month = d.getMonth(); // 0-11
+    let month = d.getMonth();
     if (d.getDate() >= 22) {
       month += 1;
       if (month > 11) { month = 0; year += 1; }
@@ -586,7 +583,10 @@
       await signInWithEmailAndPassword(auth, AUTH_EMAILS[selectedRole], pin);
       $("pin-input").value = "";
     } catch (err) {
-      errEl.textContent = "Invalid passcode/PIN. Please try again.";
+      console.error(err);
+      errEl.textContent = err.code === "auth/invalid-credential"
+        ? "Invalid passcode/PIN. Please try again."
+        : `Auth error: ${err.code}`;
       errEl.classList.remove("hidden");
     }
   });
@@ -627,13 +627,11 @@
   // FIRESTORE REALTIME LISTENERS
   // =========================================================================
   function initListeners() {
-    // Roster
     unsubRoster = onSnapshot(doc(db, "config", "roster"), (snap) => {
       roster = snap.exists() && Array.isArray(snap.data().names) ? snap.data().names.sort() : [];
       renderRosterUI();
     });
 
-    // Goals
     unsubGoals = onSnapshot(doc(db, "config", "goals"), (snap) => {
       if (snap.exists()) {
         const d = snap.data();
@@ -645,7 +643,6 @@
       renderDashboard();
     });
 
-    // Sales
     const q = query(collection(db, "sales"), orderBy("createdAt", "desc"));
     unsubSales = onSnapshot(q, (snap) => {
       allSales = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -675,7 +672,6 @@
     if (roster.includes(prevForm)) formSel.value = prevForm;
     if (roster.includes(prevFilter)) filterSel.value = prevFilter;
 
-    // Admin modal list
     const list = $("roster-list");
     list.innerHTML = "";
     roster.forEach((name) => {
@@ -776,7 +772,6 @@
         createdAt: serverTimestamp()
       });
 
-      // Isolated CPNI write (Admin-only read enforced in Firestore Rules)
       await setDoc(doc(db, "sales_cpni", saleRef.id), {
         accountNumber: rawAcct,
         createdAt: serverTimestamp()
@@ -811,7 +806,6 @@
     const fm = $("fiscal-month-select").value;
     const rscFilter = $("filter-rsc-select").value;
 
-    // Base dataset for KPIs (respects fiscal month + RSC filter, ignores follow-up table filter)
     const kpiSales = allSales.filter((s) => {
       if (fm !== "ALL" && s.fiscalMonth !== fm) return false;
       if (rscFilter !== "ALL" && s.rscName !== rscFilter) return false;
