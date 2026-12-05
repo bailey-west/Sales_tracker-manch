@@ -42,7 +42,7 @@
     }
     .auth-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      padding: 28px; width: 100%; max-width: 380px; box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+      padding: 28px; width: 100%; max-width: 390px; box-shadow: 0 12px 30px rgba(0,0,0,0.25);
     }
     .auth-card h1 { font-size: 1.35rem; margin-bottom: 6px; }
     .auth-card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
@@ -64,7 +64,7 @@
     }
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1rem; white-space: nowrap; }
     .badge {
-      font-size: 0.7rem; padding: 2px 7px; border-radius: 999px; font-weight: 700;
+      font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.04em;
     }
     .badge-rep { background: rgba(59,130,246,0.18); color: #60a5fa; }
@@ -108,6 +108,7 @@
       border-radius: 8px; padding: 9px 11px; font-size: 0.9rem; outline: none;
     }
     input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    select:disabled, input:disabled { opacity: 0.7; cursor: not-allowed; }
     button.btn {
       background: var(--accent); color: #fff; border: none; border-radius: 8px;
       padding: 9px 14px; font-size: 0.86rem; font-weight: 600; cursor: pointer;
@@ -198,17 +199,15 @@
     }
     .modal {
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 22px; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto;
+      padding: 22px; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
       box-shadow: 0 18px 40px rgba(0,0,0,0.4);
     }
     .modal-lg { max-width: 920px; }
-    .roster-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .roster-chip {
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
-      padding: 4px 10px; font-size: 0.8rem; display: flex; align-items: center; gap: 6px;
-    }
-    .roster-chip button {
-      background: none; border: none; color: var(--danger); cursor: pointer; font-weight: 700;
+    .roster-table { display: grid; gap: 8px; margin-top: 12px; }
+    .roster-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 12px; font-size: 0.86rem;
     }
     .error-msg { color: var(--danger); font-size: 0.82rem; margin-top: 8px; }
     .toast {
@@ -224,14 +223,20 @@
 <section id="auth-screen">
   <div class="auth-card">
     <h1>Sales & Credit Tracker</h1>
-    <p>CPNI-protected portal. Select access level and enter your PIN/passcode.</p>
+    <p>CPNI-protected portal. Select your role and enter your passcode.</p>
     <div class="role-toggle">
       <button type="button" id="role-rep" class="active">Rep Access</button>
       <button type="button" id="role-admin">Admin Access</button>
     </div>
     <form id="login-form">
-      <label for="pin-input">Passcode / PIN</label>
-      <input type="password" id="pin-input" autocomplete="current-password" placeholder="••••••••" required />
+      <div id="rep-select-wrap" style="margin-bottom:12px;">
+        <label for="login-rep-select">Select Your Name</label>
+        <select id="login-rep-select">
+          <option value="">Loading reps...</option>
+        </select>
+      </div>
+      <label for="pin-input" id="pin-label">6-Digit Rep PIN</label>
+      <input type="password" id="pin-input" autocomplete="current-password" placeholder="••••••" required />
       <div id="auth-error" class="error-msg hidden"></div>
       <button type="submit" class="btn" style="width:100%; margin-top:14px;">Unlock Portal</button>
     </form>
@@ -260,7 +265,7 @@
     <section class="card card-hero">
       <div class="card-header">
         <div class="card-title">
-          <span>Sales Log</span>
+          <span id="sales-log-title">Sales Log</span>
           <span id="log-count-pill" class="count-pill">0 entries</span>
         </div>
         <div class="filters">
@@ -326,8 +331,8 @@
       </div>
     </section>
 
-    <!-- RSC LEADERBOARD -->
-    <section class="card">
+    <!-- RSC LEADERBOARD (ADMIN ONLY) -->
+    <section class="card" id="leaderboard-section">
       <div class="card-header">
         <div class="card-title">RSC Performance Breakdown (Selected Fiscal Month)</div>
       </div>
@@ -471,19 +476,26 @@
       <button type="button" id="close-admin-modal" class="btn btn-secondary btn-sm">Close</button>
     </div>
 
+    <!-- REP ROSTER & 6-DIGIT PINS -->
     <div style="margin-bottom:20px;">
-      <h4 style="font-size:0.9rem; margin-bottom:8px;">Manage RSC Roster (Dropdown)</h4>
-      <div style="display:flex; gap:8px;">
-        <input type="text" id="new-rsc-input" placeholder="Enter RSC full name..." />
+      <h4 style="font-size:0.92rem; margin-bottom:8px;">Manage RSC Roster & 6-Digit PINs</h4>
+      <div style="display:grid; grid-template-columns:1fr 125px auto; gap:8px;">
+        <input type="text" id="new-rsc-input" placeholder="RSC Full Name..." />
+        <input type="text" id="new-rsc-pin" placeholder="6-digit PIN" maxlength="6" inputmode="numeric" />
         <button type="button" id="btn-add-rsc" class="btn">Add</button>
       </div>
-      <div id="roster-list" class="roster-list"></div>
+      <div id="roster-list" class="roster-table"></div>
     </div>
 
     <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
 
+    <!-- PER-FISCAL-MONTH GOALS -->
     <div>
-      <h4 style="font-size:0.9rem; margin-bottom:8px;">Monthly Credit Goals (Per Rep)</h4>
+      <h4 style="font-size:0.92rem; margin-bottom:8px;">Monthly Credit Goals (Per Rep, By Fiscal Month)</h4>
+      <div style="margin-bottom:10px;">
+        <label for="admin-goals-month">Select Fiscal Month to Edit</label>
+        <select id="admin-goals-month"></select>
+      </div>
       <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
         <div>
           <label for="goal-m1">M1 Goal</label>
@@ -498,7 +510,7 @@
           <input type="number" step="0.25" id="goal-m3" value="17.75" />
         </div>
       </div>
-      <button type="button" id="btn-save-goals" class="btn" style="margin-top:12px; width:100%;">Save Goals</button>
+      <button type="button" id="btn-save-goals" class="btn" style="margin-top:12px; width:100%;">Save Goals for Selected Month</button>
     </div>
   </div>
 </div>
@@ -507,9 +519,9 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+  import { getAuth, signInWithEmailAndPassword, signInAnonymously, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
   import {
-    getFirestore, collection, doc, setDoc, getDocs, updateDoc, deleteDoc,
+    getFirestore, collection, doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc,
     onSnapshot, query, orderBy, serverTimestamp
   } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
@@ -523,10 +535,8 @@
     measurementId: "G-C2HC7M4RDR"
   };
 
-  const AUTH_EMAILS = {
-    rep: "rep@store.local",
-    admin: "admin@store.local"
-  };
+  const ADMIN_EMAIL = "admin@store.local";
+  const DEFAULT_GOALS = { m1: 56.75, m2: 16.50, m3: 17.75 };
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -535,14 +545,17 @@
   // State
   let selectedRole = "rep";
   let isAdmin = false;
+  let activeRep = null;
   let allSales = [];
   let cpniMap = {};
   let showCpni = false;
   let roster = [];
-  let goals = { m1: 56.75, m2: 16.50, m3: 17.75 };
+  let repPinHashes = {};
+  let goalsByMonth = {};
   let unsubSales = null;
   let unsubRoster = null;
   let unsubGoals = null;
+  let unsubPins = null;
 
   const $ = (id) => document.getElementById(id);
 
@@ -551,6 +564,12 @@
     t.textContent = msg;
     t.classList.remove("hidden");
     setTimeout(() => t.classList.add("hidden"), 2600);
+  }
+
+  async function hashPin(repName, pin) {
+    const data = new TextEncoder().encode(`${repName.trim().toLowerCase()}:${pin.trim()}`);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, "0")).join("");
   }
 
   // =========================================================================
@@ -571,55 +590,149 @@
     return { key, label, start, end };
   }
 
-  function populateFiscalMonths() {
-    const sel = $("fiscal-month-select");
-    sel.innerHTML = "";
+  function getFiscalMonthList() {
     const now = new Date();
+    const list = [];
     const seen = new Set();
-    for (let i = 0; i < 6; i++) {
+    // Include 2 months ahead and 6 months back
+    for (let i = -2; i < 6; i++) {
       const ref = new Date(now.getFullYear(), now.getMonth() - i, now.getDate());
       const fp = getFiscalPeriod(ref);
       if (!seen.has(fp.key)) {
         seen.add(fp.key);
-        const opt = document.createElement("option");
-        opt.value = fp.key;
-        opt.textContent = fp.label;
-        sel.appendChild(opt);
+        list.push(fp);
       }
     }
+    return list;
+  }
+
+  function populateFiscalMonths() {
+    const currentKey = getFiscalPeriod(new Date()).key;
+    const months = getFiscalMonthList();
+
+    const mainSel = $("fiscal-month-select");
+    mainSel.innerHTML = "";
+    months.forEach((fp) => {
+      const opt = document.createElement("option");
+      opt.value = fp.key;
+      opt.textContent = fp.label;
+      if (fp.key === currentKey) opt.selected = true;
+      mainSel.appendChild(opt);
+    });
     const allOpt = document.createElement("option");
     allOpt.value = "ALL";
     allOpt.textContent = "All Time";
-    sel.appendChild(allOpt);
+    mainSel.appendChild(allOpt);
+
+    const adminSel = $("admin-goals-month");
+    adminSel.innerHTML = "";
+    months.forEach((fp) => {
+      const opt = document.createElement("option");
+      opt.value = fp.key;
+      opt.textContent = fp.label;
+      if (fp.key === currentKey) opt.selected = true;
+      adminSel.appendChild(opt);
+    });
   }
 
-  // =========================================================================
-  // AUTHENTICATION
-  // =========================================================================
-  $("role-rep").addEventListener("click", () => {
-    selectedRole = "rep";
-    $("role-rep").classList.add("active");
-    $("role-admin").classList.remove("active");
-  });
+  function getGoalsForMonth(fmKey) {
+    const key = fmKey === "ALL" ? getFiscalPeriod(new Date()).key : fmKey;
+    const g = goalsByMonth[key];
+    if (g) {
+      return {
+        m1: Number(g.m1) || DEFAULT_GOALS.m1,
+        m2: Number(g.m2) || DEFAULT_GOALS.m2,
+        m3: Number(g.m3) || DEFAULT_GOALS.m3
+      };
+    }
+    return { ...DEFAULT_GOALS };
+  }
 
-  $("role-admin").addEventListener("click", () => {
-    selectedRole = "admin";
-    $("role-admin").classList.add("active");
-    $("role-rep").classList.remove("active");
-  });
+  function syncAdminGoalInputs() {
+    const g = getGoalsForMonth($("admin-goals-month").value);
+    $("goal-m1").value = g.m1;
+    $("goal-m2").value = g.m2;
+    $("goal-m3").value = g.m3;
+  }
+
+  $("admin-goals-month").addEventListener("change", syncAdminGoalInputs);
+
+  // =========================================================================
+  // PRE-AUTH ROSTER LOAD (FOR REP LOGIN DROPDOWN)
+  // =========================================================================
+  function listenRosterPublic() {
+    if (unsubRoster) unsubRoster();
+    unsubRoster = onSnapshot(doc(db, "config", "roster"), (snap) => {
+      roster = snap.exists() && Array.isArray(snap.data().names) ? snap.data().names.sort() : [];
+      renderRosterUI();
+    });
+  }
+  listenRosterPublic();
+
+  // =========================================================================
+  // AUTHENTICATION (INDIVIDUAL REP 6-DIGIT PIN OR ADMIN PASSCODE)
+  // =========================================================================
+  function updateAuthRoleUI() {
+    const isRepRole = selectedRole === "rep";
+    $("role-rep").classList.toggle("active", isRepRole);
+    $("role-admin").classList.toggle("active", !isRepRole);
+    $("rep-select-wrap").classList.toggle("hidden", !isRepRole);
+    $("pin-label").textContent = isRepRole ? "6-Digit Rep PIN" : "Admin Passcode";
+    $("pin-input").placeholder = isRepRole ? "••••••" : "••••••••";
+    $("pin-input").maxLength = isRepRole ? 6 : 64;
+    $("pin-input").inputMode = isRepRole ? "numeric" : "text";
+    $("auth-error").classList.add("hidden");
+  }
+
+  $("role-rep").addEventListener("click", () => { selectedRole = "rep"; updateAuthRoleUI(); });
+  $("role-admin").addEventListener("click", () => { selectedRole = "admin"; updateAuthRoleUI(); });
 
   $("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const pin = $("pin-input").value.trim();
     const errEl = $("auth-error");
     errEl.classList.add("hidden");
+
     try {
-      await signInWithEmailAndPassword(auth, AUTH_EMAILS[selectedRole], pin);
-      $("pin-input").value = "";
+      if (selectedRole === "admin") {
+        sessionStorage.removeItem("activeRep");
+        await signInWithEmailAndPassword(auth, ADMIN_EMAIL, pin);
+        $("pin-input").value = "";
+      } else {
+        const repName = $("login-rep-select").value;
+        if (!repName) {
+          errEl.textContent = "Please select your name.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        if (!/^\d{6}$/.test(pin)) {
+          errEl.textContent = "PIN must be exactly 6 digits.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        // Sign in anonymously to verify hashed PIN against Firestore
+        await signInAnonymously(auth);
+        const pinSnap = await getDoc(doc(db, "config", "rep_pins"));
+        const hashes = pinSnap.exists() ? (pinSnap.data().hashes || {}) : {};
+        const enteredHash = await hashPin(repName, pin);
+
+        if (!hashes[repName] || hashes[repName] !== enteredHash) {
+          await signOut(auth);
+          errEl.textContent = "Invalid 6-digit PIN for this rep.";
+          errEl.classList.remove("hidden");
+          return;
+        }
+
+        activeRep = repName;
+        sessionStorage.setItem("activeRep", repName);
+        $("pin-input").value = "";
+        enterApp();
+      }
     } catch (err) {
       console.error(err);
       errEl.textContent = err.code === "auth/invalid-credential"
-        ? "Invalid passcode/PIN. Please try again."
+        ? "Invalid Admin passcode. Please try again."
         : `Auth error: ${err.code}`;
       errEl.classList.remove("hidden");
     }
@@ -628,55 +741,83 @@
   $("btn-logout").addEventListener("click", async () => {
     showCpni = false;
     cpniMap = {};
+    activeRep = null;
+    sessionStorage.removeItem("activeRep");
     await signOut(auth);
   });
 
   onAuthStateChanged(auth, (user) => {
     if (!user) {
       if (unsubSales) unsubSales();
-      if (unsubRoster) unsubRoster();
       if (unsubGoals) unsubGoals();
+      if (unsubPins) unsubPins();
       $("app-screen").classList.add("hidden");
       $("auth-screen").classList.remove("hidden");
       return;
     }
 
-    isAdmin = user.email.toLowerCase() === AUTH_EMAILS.admin.toLowerCase();
+    if (user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+      isAdmin = true;
+      activeRep = null;
+      enterApp();
+    } else if (user.isAnonymous) {
+      const savedRep = sessionStorage.getItem("activeRep");
+      if (savedRep) {
+        isAdmin = false;
+        activeRep = savedRep;
+        enterApp();
+      }
+    }
+  });
+
+  function enterApp() {
     $("auth-screen").classList.add("hidden");
     $("app-screen").classList.remove("hidden");
 
     const badge = $("role-badge");
-    badge.textContent = isAdmin ? "Admin" : "Rep";
+    badge.textContent = isAdmin ? "Admin" : activeRep;
     badge.className = `badge ${isAdmin ? "badge-admin" : "badge-rep"}`;
 
+    $("sales-log-title").textContent = isAdmin ? "Sales Log" : `${activeRep}'s Sales Log`;
+    $("filter-rsc-select").classList.toggle("hidden", !isAdmin);
+    $("leaderboard-section").classList.toggle("hidden", !isAdmin);
     $("btn-admin-panel").classList.toggle("hidden", !isAdmin);
     $("btn-export-csv").classList.toggle("hidden", !isAdmin);
     $("btn-toggle-cpni").classList.toggle("hidden", !isAdmin);
 
     populateFiscalMonths();
+    renderRosterUI();
     initListeners();
-  });
+  }
 
   // =========================================================================
   // FIRESTORE REALTIME LISTENERS
   // =========================================================================
   function initListeners() {
-    unsubRoster = onSnapshot(doc(db, "config", "roster"), (snap) => {
-      roster = snap.exists() && Array.isArray(snap.data().names) ? snap.data().names.sort() : [];
-      renderRosterUI();
-    });
-
+    if (unsubGoals) unsubGoals();
     unsubGoals = onSnapshot(doc(db, "config", "goals"), (snap) => {
       if (snap.exists()) {
         const d = snap.data();
-        goals = { m1: Number(d.m1) || 56.75, m2: Number(d.m2) || 16.50, m3: Number(d.m3) || 17.75 };
+        if (d.byMonth) {
+          goalsByMonth = d.byMonth;
+        } else if (d.m1 || d.m2 || d.m3) {
+          // Backwards compatibility with older single-goal format
+          goalsByMonth[getFiscalPeriod(new Date()).key] = { m1: d.m1, m2: d.m2, m3: d.m3 };
+        }
       }
-      $("goal-m1").value = goals.m1;
-      $("goal-m2").value = goals.m2;
-      $("goal-m3").value = goals.m3;
+      syncAdminGoalInputs();
       renderDashboard();
     });
 
+    if (isAdmin) {
+      if (unsubPins) unsubPins();
+      unsubPins = onSnapshot(doc(db, "config", "rep_pins"), (snap) => {
+        repPinHashes = snap.exists() ? (snap.data().hashes || {}) : {};
+        renderRosterUI();
+      });
+    }
+
+    if (unsubSales) unsubSales();
     const q = query(collection(db, "sales"), orderBy("createdAt", "desc"));
     unsubSales = onSnapshot(q, (snap) => {
       allSales = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -685,6 +826,20 @@
   }
 
   function renderRosterUI() {
+    // Login Rep Dropdown
+    const loginSel = $("login-rep-select");
+    const prevLogin = loginSel.value;
+    loginSel.innerHTML = roster.length
+      ? `<option value="">Select your name...</option>`
+      : `<option value="">No reps added yet (Admin must add)</option>`;
+    roster.forEach((name) => {
+      const o = document.createElement("option");
+      o.value = name; o.textContent = name;
+      loginSel.appendChild(o);
+    });
+    if (roster.includes(prevLogin)) loginSel.value = prevLogin;
+
+    // Sale Form & Header Filter Dropdowns
     const formSel = $("rsc-select");
     const filterSel = $("filter-rsc-select");
     const prevForm = formSel.value;
@@ -703,17 +858,35 @@
       filterSel.appendChild(o2);
     });
 
-    if (roster.includes(prevForm)) formSel.value = prevForm;
+    if (!isAdmin && activeRep) {
+      formSel.value = activeRep;
+      formSel.disabled = true;
+    } else {
+      formSel.disabled = false;
+      if (roster.includes(prevForm)) formSel.value = prevForm;
+    }
     if (roster.includes(prevFilter)) filterSel.value = prevFilter;
 
+    // Admin Modal Roster + PIN Manager
     const list = $("roster-list");
-    list.innerHTML = "";
+    list.innerHTML = roster.length ? "" : `<div style="color:var(--muted); font-size:0.83rem;">No reps added yet.</div>`;
     roster.forEach((name) => {
-      const chip = document.createElement("div");
-      chip.className = "roster-chip";
-      chip.innerHTML = `<span>${escapeHtml(name)}</span><button type="button" title="Remove">×</button>`;
-      chip.querySelector("button").addEventListener("click", () => removeRsc(name));
-      list.appendChild(chip);
+      const hasPin = Boolean(repPinHashes[name]);
+      const row = document.createElement("div");
+      row.className = "roster-row";
+      row.innerHTML = `
+        <div>
+          <strong>${escapeHtml(name)}</strong>
+          <small style="color:var(--muted); margin-left:6px;">${hasPin ? "PIN set" : "No PIN"}</small>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-secondary btn-sm btn-change-pin">Change PIN</button>
+          <button type="button" class="btn btn-danger btn-sm btn-remove-rsc">Remove</button>
+        </div>
+      `;
+      row.querySelector(".btn-change-pin").addEventListener("click", () => changeRepPin(name));
+      row.querySelector(".btn-remove-rsc").addEventListener("click", () => removeRsc(name));
+      list.appendChild(row);
     });
   }
 
@@ -721,11 +894,13 @@
   // LOG NEW SALE MODAL & CREDIT CALCULATOR
   // =========================================================================
   $("btn-open-sale-modal").addEventListener("click", () => {
+    if (!isAdmin && activeRep) {
+      $("rsc-select").value = activeRep;
+      $("rsc-select").disabled = true;
+    }
     $("sale-modal").classList.remove("hidden");
   });
-  $("close-sale-modal").addEventListener("click", () => {
-    $("sale-modal").classList.add("hidden");
-  });
+  $("close-sale-modal").addEventListener("click", () => $("sale-modal").classList.add("hidden"));
   $("sale-modal").addEventListener("click", (e) => {
     if (e.target === $("sale-modal")) $("sale-modal").classList.add("hidden");
   });
@@ -763,6 +938,7 @@
 
   function resetSaleForm() {
     $("sale-form").reset();
+    if (!isAdmin && activeRep) $("rsc-select").value = activeRep;
     $("followup-date-wrap").classList.add("hidden");
     $("followup-notes-wrap").classList.add("hidden");
     computeFormCredits();
@@ -772,7 +948,7 @@
 
   $("sale-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const rscName = $("rsc-select").value;
+    const rscName = (!isAdmin && activeRep) ? activeRep : $("rsc-select").value;
     const rawAcct = $("account-input").value.trim();
     if (!rscName) return showToast("Please select an RSC.");
     if (!rawAcct) return showToast("Account number is required.");
@@ -834,9 +1010,13 @@
   // =========================================================================
   // DASHBOARD, LEADERBOARD & SALES LOG RENDERING
   // =========================================================================
+  function getEffectiveRscFilter() {
+    return isAdmin ? $("filter-rsc-select").value : activeRep;
+  }
+
   function getFilteredSales() {
     const fm = $("fiscal-month-select").value;
-    const rsc = $("filter-rsc-select").value;
+    const rsc = getEffectiveRscFilter();
     const fu = $("filter-followup").value;
     const term = $("search-log").value.trim().toLowerCase();
 
@@ -856,7 +1036,8 @@
 
   function renderDashboard() {
     const fm = $("fiscal-month-select").value;
-    const rscFilter = $("filter-rsc-select").value;
+    const rscFilter = getEffectiveRscFilter();
+    const activeGoals = getGoalsForMonth(fm);
 
     const kpiSales = allSales.filter((s) => {
       if (fm !== "ALL" && s.fiscalMonth !== fm) return false;
@@ -875,23 +1056,19 @@
       if (s.followUp === "Y" && !s.followUpDone) openFu++;
 
       const u = s.units || {};
-      // XM+ Attach: Mobile Plus / (Mobile Plus + Mobile Select)
-      // Excludes Wablet (m1_wablet), Device Upgrades (m1_upg), and Tier Upgrades (m1_tier)
       const selectCount = (u.m1_select || 0) + (u.m1_other || 0);
       m1Plus += u.m1_plus || 0;
       m1AttachDenom += (u.m1_plus || 0) + selectCount;
 
-      // Gig Attach: Gig Internet / (Gig Internet + All Other Internet)
-      // Excludes Tier Upgrades / Next-Gen (m2_tier)
       m2Gig += u.m2_gig || 0;
       m2AttachDenom += (u.m2_gig || 0) + (u.m2_other || 0);
     });
 
     const sumTotal = sumM1 + sumM2 + sumM3;
     const repCount = rscFilter === "ALL" ? Math.max(1, roster.length || new Set(kpiSales.map(s => s.rscName)).size) : 1;
-    const gM1 = goals.m1 * repCount;
-    const gM2 = goals.m2 * repCount;
-    const gM3 = goals.m3 * repCount;
+    const gM1 = activeGoals.m1 * repCount;
+    const gM2 = activeGoals.m2 * repCount;
+    const gM3 = activeGoals.m3 * repCount;
     const gTot = gM1 + gM2 + gM3;
 
     const pct = (v, g) => (g > 0 ? Math.round((v / g) * 100) : 0);
@@ -916,11 +1093,11 @@
 
     $("kpi-fu").textContent = openFu;
 
-    renderLeaderboard(fm);
+    if (isAdmin) renderLeaderboard(fm, activeGoals);
     renderSalesLog(getFilteredSales());
   }
 
-  function renderLeaderboard(fm) {
+  function renderLeaderboard(fm, activeGoals) {
     const tbody = $("leaderboard-body");
     const byRsc = {};
     const fmSales = allSales.filter((s) => fm === "ALL" || s.fiscalMonth === fm);
@@ -940,7 +1117,7 @@
       if (s.followUp === "Y" && !s.followUpDone) r.fu++;
     });
 
-    const singleGoal = goals.m1 + goals.m2 + goals.m3;
+    const singleGoal = activeGoals.m1 + activeGoals.m2 + activeGoals.m3;
     const rows = Object.entries(byRsc).sort((a, b) => b[1].total - a[1].total);
 
     tbody.innerHTML = rows.length ? "" : `<tr><td colspan="8" style="color:var(--muted);">No data yet.</td></tr>`;
@@ -1031,7 +1208,7 @@
   });
 
   // =========================================================================
-  // ADMIN CONTROLS (CPNI REVEAL, ROSTER, GOALS, CSV EXPORT)
+  // ADMIN CONTROLS (CPNI REVEAL, ROSTER + PINS, PER-MONTH GOALS, CSV EXPORT)
   // =========================================================================
   $("btn-toggle-cpni").addEventListener("click", async () => {
     if (!isAdmin) return;
@@ -1048,7 +1225,12 @@
     renderDashboard();
   });
 
-  $("btn-admin-panel").addEventListener("click", () => $("admin-modal").classList.remove("hidden"));
+  $("btn-admin-panel").addEventListener("click", () => {
+    const currentFm = $("fiscal-month-select").value;
+    if (currentFm !== "ALL") $("admin-goals-month").value = currentFm;
+    syncAdminGoalInputs();
+    $("admin-modal").classList.remove("hidden");
+  });
   $("close-admin-modal").addEventListener("click", () => $("admin-modal").classList.add("hidden"));
   $("admin-modal").addEventListener("click", (e) => {
     if (e.target === $("admin-modal")) $("admin-modal").classList.add("hidden");
@@ -1056,26 +1238,57 @@
 
   $("btn-add-rsc").addEventListener("click", async () => {
     const name = $("new-rsc-input").value.trim();
-    if (!name || roster.includes(name)) return;
-    const updated = [...roster, name].sort();
-    await setDoc(doc(db, "config", "roster"), { names: updated });
+    const pin = $("new-rsc-pin").value.trim();
+    if (!name) return showToast("Enter an RSC name.");
+    if (roster.includes(name)) return showToast("RSC already exists.");
+    if (!/^\d{6}$/.test(pin)) return showToast("PIN must be exactly 6 digits.");
+
+    const updatedRoster = [...roster, name].sort();
+    const hashed = await hashPin(name, pin);
+    const updatedHashes = { ...repPinHashes, [name]: hashed };
+
+    await setDoc(doc(db, "config", "roster"), { names: updatedRoster });
+    await setDoc(doc(db, "config", "rep_pins"), { hashes: updatedHashes }, { merge: true });
+
     $("new-rsc-input").value = "";
-    showToast(`Added ${name}`);
+    $("new-rsc-pin").value = "";
+    showToast(`Added ${name} with 6-digit PIN.`);
   });
 
+  async function changeRepPin(name) {
+    const newPin = prompt(`Enter new 6-digit PIN for ${name}:`);
+    if (newPin === null) return;
+    if (!/^\d{6}$/.test(newPin.trim())) return showToast("PIN must be exactly 6 digits.");
+
+    const hashed = await hashPin(name, newPin.trim());
+    const updatedHashes = { ...repPinHashes, [name]: hashed };
+    await setDoc(doc(db, "config", "rep_pins"), { hashes: updatedHashes }, { merge: true });
+    showToast(`Updated PIN for ${name}.`);
+  }
+
   async function removeRsc(name) {
-    const updated = roster.filter((n) => n !== name);
-    await setDoc(doc(db, "config", "roster"), { names: updated });
-    showToast(`Removed ${name}`);
+    if (!confirm(`Remove ${name} from the roster?`)) return;
+    const updatedRoster = roster.filter((n) => n !== name);
+    const updatedHashes = { ...repPinHashes };
+    delete updatedHashes[name];
+
+    await setDoc(doc(db, "config", "roster"), { names: updatedRoster });
+    await setDoc(doc(db, "config", "rep_pins"), { hashes: updatedHashes });
+    showToast(`Removed ${name}.`);
   }
 
   $("btn-save-goals").addEventListener("click", async () => {
-    await setDoc(doc(db, "config", "goals"), {
-      m1: parseFloat($("goal-m1").value) || 56.75,
-      m2: parseFloat($("goal-m2").value) || 16.50,
-      m3: parseFloat($("goal-m3").value) || 17.75
-    });
-    showToast("Monthly goals updated.");
+    const targetMonth = $("admin-goals-month").value;
+    const updatedByMonth = {
+      ...goalsByMonth,
+      [targetMonth]: {
+        m1: parseFloat($("goal-m1").value) || DEFAULT_GOALS.m1,
+        m2: parseFloat($("goal-m2").value) || DEFAULT_GOALS.m2,
+        m3: parseFloat($("goal-m3").value) || DEFAULT_GOALS.m3
+      }
+    };
+    await setDoc(doc(db, "config", "goals"), { byMonth: updatedByMonth }, { merge: true });
+    showToast(`Goals saved for ${targetMonth}.`);
   });
 
   $("btn-export-csv").addEventListener("click", async () => {
